@@ -32,6 +32,14 @@
     const a = (cfg.announce || "").trim();
     ["l-banner", "c-banner"].forEach(id => { $(id).textContent = "📣 " + a; $(id).classList.toggle("hide", !a); });
     $("l-meet").textContent = cfg.meetPoint;
+    $("t-tagline").textContent = cfg.tagline || "";
+    $("t-intro").textContent = cfg.intro || "";
+    $("g-code").placeholder = cfg.codeHint || "";
+    $("t-lobby").textContent = cfg.lobbyTitle || "";
+    $("t-heart").textContent = cfg.heartDesc || "";
+    $("t-friend").textContent = cfg.friendDesc || "";
+    const rl = Array.isArray(cfg.rules) ? cfg.rules : Object.values(cfg.rules || {});
+    $("t-rules").innerHTML = ""; rl.forEach(t => { const li = document.createElement("li"); li.textContent = t; $("t-rules").appendChild(li); });
     document.querySelectorAll(".mode").forEach(b => b.style.opacity = cfg.open === false ? .4 : 1);
     if (R) $("c-icen").textContent = Math.min(R.qn + 1, cfg.icebreakers.length) + "/" + cfg.icebreakers.length;
   });

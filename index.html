@@ -22,11 +22,11 @@
 <section id="s-gate" class="wrap hide">
   <div class="brand"><span>TABOO BASE</span><i></i><em>PRESENTS</em></div>
   <div class="title">MATCH<br>PENDING<span class="dot blink">.</span></div>
-  <div class="tag" style="margin-bottom:8px">OPEN CONNECTION · 匿名聊天 × 現場相遇</div>
-  <div class="sub">人在 TABOO BASE，先匿名聊，聊得來就現場相認。</div>
+  <div class="tag" style="margin-bottom:8px" id="t-tagline"></div>
+  <div class="sub" id="t-intro"></div>
 
   <label class="lbl">01 · 現場通關碼</label>
-  <input id="g-code" inputmode="text" autocomplete="off" placeholder="問問吧台或看現場海報">
+  <input id="g-code" inputmode="text" autocomplete="off" placeholder="">
 
   <label class="lbl">02 · 你手上的撲克牌</label>
   <div class="chips" id="g-suits"></div>
@@ -34,12 +34,7 @@
 
   <label class="agree"><input type="checkbox" id="g-agree">
     <span>我已滿 18 歲，並同意以下規則
-      <ul class="rules">
-        <li>尊重對方，不舒服可以隨時結束或檢舉</li>
-        <li>不偷拍、不外流別人的對話</li>
-        <li>收到檢舉時，工作人員會查看該段對話</li>
-        <li>活動結束後，所有聊天紀錄會全部清除</li>
-      </ul>
+      <ul class="rules" id="t-rules"></ul>
     </span>
   </label>
   <div class="err" id="g-err"></div>
@@ -53,17 +48,17 @@
     <div class="brand sm"><span>TABOO BASE</span><i></i></div>
     <span class="me" id="l-me"></span>
   </div>
-  <div class="title" style="font-size:40px;margin-top:18px">今晚想<br>怎麼玩？</div>
+  <div class="title" style="font-size:40px;margin-top:18px;white-space:pre-line" id="t-lobby"></div>
 
   <button class="mode heart" data-mode="heart">
     <span class="cnt" id="c-heart"></span>
     <h3>開放心動 💘</h3>
-    <p>想認識女生，看看今晚會不會來電</p>
+    <p id="t-heart"></p>
   </button>
   <button class="mode friend" data-mode="friend">
     <span class="cnt" id="c-friend"></span>
     <h3>聊聊交友 🥳</h3>
-    <p>單純交個朋友，一起聽歌喝酒</p>
+    <p id="t-friend"></p>
   </button>
 
   <div class="card" style="margin-top:18px;font-size:14px;color:var(--mute)">

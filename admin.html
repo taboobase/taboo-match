@@ -81,6 +81,15 @@
     <label class="lbl">會合地點</label><input id="f-meet">
     <label class="lbl">交友配對獎勵</label><textarea id="f-rf"></textarea>
     <label class="lbl">心動配對獎勵</label><textarea id="f-rh"></textarea>
+    <div class="item" style="margin-top:22px"><b>📝 客人首頁文字</b><div class="sub">改完按最下方儲存，客人手機會立即更新。</div></div>
+    <label class="lbl">標題下方小字</label><input id="f-tagline">
+    <label class="lbl">首頁介紹句</label><textarea id="f-intro"></textarea>
+    <label class="lbl">通關碼欄位提示字</label><input id="f-hint">
+    <label class="lbl">入場規則（一行一條）</label><textarea id="f-rules" style="min-height:110px"></textarea>
+    <label class="lbl">大廳標題（可換行）</label><textarea id="f-lobby"></textarea>
+    <label class="lbl">「開放心動」說明</label><input id="f-hd">
+    <label class="lbl">「聊聊交友」說明</label><input id="f-fd">
+    <div class="item" style="margin-top:22px"><b>🎲 聊天室</b></div>
     <label class="lbl">破冰題（一行一題）</label><textarea id="f-ice" style="min-height:130px"></textarea>
     <div class="err" id="f-err"></div>
     <button class="btn acid" id="f-save">儲存，立即生效</button>
@@ -201,6 +210,9 @@
     if(filled) return; filled=true;
     const c=D.config; $("f-open").checked=c.open!==false; $("f-ann").value=c.announce||""; $("f-meet").value=c.meetPoint||"";
     $("f-rf").value=c.rewardFriend||""; $("f-rh").value=c.rewardHeart||"";
+    $("f-tagline").value=c.tagline||""; $("f-intro").value=c.intro||""; $("f-hint").value=c.codeHint||"";
+    $("f-rules").value=(Array.isArray(c.rules)?c.rules:Object.values(c.rules||{})).join("\n");
+    $("f-lobby").value=c.lobbyTitle||""; $("f-hd").value=c.heartDesc||""; $("f-fd").value=c.friendDesc||"";
     $("f-ice").value=(Array.isArray(c.icebreakers)?c.icebreakers:Object.values(c.icebreakers||{})).join("\n");
     base.child("gate/code").once("value").then(s=>$("f-code").value=s.val()||"");
   }
@@ -211,7 +223,10 @@
     try{
       await base.child("gate/code").set(code);
       await base.child("config").set({ open:$("f-open").checked, announce:$("f-ann").value.trim(), meetPoint:$("f-meet").value.trim()||"心動舞台",
-        rewardFriend:$("f-rf").value.trim(), rewardHeart:$("f-rh").value.trim(), icebreakers:ice.length?ice:CFG.defaults.icebreakers });
+        rewardFriend:$("f-rf").value.trim(), rewardHeart:$("f-rh").value.trim(), icebreakers:ice.length?ice:CFG.defaults.icebreakers,
+        tagline:$("f-tagline").value.trim(), intro:$("f-intro").value.trim(), codeHint:$("f-hint").value.trim(),
+        rules:(r=>r.length?r:CFG.defaults.rules)($("f-rules").value.split("\n").map(x=>x.trim()).filter(Boolean)),
+        lobbyTitle:$("f-lobby").value.trim(), heartDesc:$("f-hd").value.trim(), friendDesc:$("f-fd").value.trim() });
       toast("已儲存，客人端立即更新 ✓");
     }catch(e){ $("f-err").textContent="儲存失敗："+e.message; }
   };
