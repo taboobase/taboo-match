@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>後台 ｜ MATCH PENDING.</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .tabs{display:flex;gap:6px;overflow-x:auto;margin:14px 0;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+  .tabs button{flex:none;padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);font-weight:800;font-size:14px}
+  .tabs button.on{background:var(--ink);color:#0a0a0a}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:14px}
+  .stat b{display:block;font-family:var(--disp);font-size:34px;line-height:1}
+  .stat span{font-size:12px;color:var(--mute)}
+  .item{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+  .item .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .item .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .sm{padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);font-weight:800;font-size:13px}
+  .sm.hot{background:var(--hot);border-color:var(--hot);color:#fff}
+  .sm.acid{background:var(--acid);border-color:var(--acid);color:#0a0a0a}
+  .ok{color:var(--acid)} .warn{color:var(--hot)}
+  .sw{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;font-weight:800}
+  .sw input{width:26px;height:26px;accent-color:var(--acid)}
+  textarea{min-height:64px;resize:vertical}
+  .log{background:#000;border-radius:12px;padding:10px;margin-top:10px;font-size:14px;max-height:50vh;overflow:auto}
+  .log div{padding:3px 0;border-bottom:1px solid #1c1c1c}
+</style>
+</head>
+<body>
+<div class="wrap" id="login">
+  <div class="tag">ADMIN</div>
+  <div class="title" style="font-size:44px">後台<span class="dot">.</span></div>
+  <div class="sub">MATCH PENDING. 管理介面。第一次輸入的 PIN 會自動成為管理 PIN（至少 6 碼）。</div>
+  <label class="lbl">管理 PIN</label>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <div class="err" id="perr"></div>
+  <button class="btn hot" id="pgo">登入</button>
+</div>
+
+<div class="wrap hide" id="app">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div><div class="tag">ADMIN · <span id="evid"></span></div><div class="title" style="font-size:34px;margin:4px 0">MATCH PENDING<span class="dot">.</span></div></div>
+    <span class="tag" id="live">● LIVE</span>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-t="t-dash" class="on">總覽</button><button data-t="t-redeem">兌換</button><button data-t="t-rep">檢舉 <span id="repn"></span></button><button data-t="t-set">設定</button><button data-t="t-data">資料</button>
+  </div>
+
+  <section id="t-dash">
+    <div class="stats">
+      <div class="stat"><b id="st-users">0</b><span>已入場登記</span></div>
+      <div class="stat"><b id="st-wait">0</b><span>等待配對中（💘<i id="st-wh">0</i>／🥳<i id="st-wf">0</i>）</span></div>
+      <div class="stat"><b id="st-rooms">0</b><span>今晚總配對</span></div>
+      <div class="stat"><b id="st-live">0</b><span>聊天中</span></div>
+      <div class="stat"><b id="st-meet" style="color:var(--hot)">0</b><span>雙方想見面</span></div>
+      <div class="stat"><b id="st-red" style="color:var(--acid)">0</b><span>已兌換</span></div>
+    </div>
+    <div class="item"><div class="tag">現在的通關碼</div><div style="font-size:28px;font-weight:900" id="st-code">—</div><div class="sub" id="st-open"></div></div>
+  </section>
+
+  <section id="t-redeem" class="hide">
+    <div class="sub">客人出示「見面吧 💘」畫面＋兩張撲克牌，在這裡找到該組並按兌換。打 H7／♥7 都可以搜尋（S♠ H♥ D♦ C♣，Joker 打 X1）。</div>
+    <input id="rq" placeholder="搜尋牌號，例如 H7" style="margin-top:10px" autocomplete="off">
+    <div id="rlist"></div>
+  </section>
+
+  <section id="t-rep" class="hide">
+    <div id="replist"></div>
+    <label class="lbl">用牌號直接封鎖</label>
+    <div class="row"><input id="banq" placeholder="例如 SQ"><button class="sm hot" id="banbtn" style="flex:none">封鎖</button></div>
+    <div id="banlist"></div>
+  </section>
+
+  <section id="t-set" class="hide">
+    <label class="lbl">現場通關碼</label><input id="f-code">
+    <label class="sw">開放配對<input type="checkbox" id="f-open"></label>
+    <label class="lbl">全場公告（留空＝不顯示）</label><textarea id="f-ann" placeholder="例如：23:30 心動舞台有驚喜 👀"></textarea>
+    <label class="lbl">會合地點</label><input id="f-meet">
+    <label class="lbl">交友配對獎勵</label><textarea id="f-rf"></textarea>
+    <label class="lbl">心動配對獎勵</label><textarea id="f-rh"></textarea>
+    <label class="lbl">破冰題（一行一題）</label><textarea id="f-ice" style="min-height:130px"></textarea>
+    <div class="err" id="f-err"></div>
+    <button class="btn acid" id="f-save">儲存，立即生效</button>
+  </section>
+
+  <section id="t-data" class="hide">
+    <div class="item"><b>活動結束：清空今晚資料</b><div class="sub">刪除所有聊天、配對、入場、檢舉與兌換紀錄。設定與通關碼會保留。</div>
+      <input id="clr" placeholder="輸入 CLEAR 確認" style="margin-top:10px"><button class="btn hot" id="clrbtn" style="margin-top:10px">清空</button></div>
+  </section>
+</div>
+<div id="toast" class="toast hide"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js" charset="utf-8"></script>
+<script src="shared.js" charset="utf-8"></script>
+<script>
+(function(){
+  const CFG = window.TABOO_CONFIG, E = CFG.eventId, $ = id => document.getElementById(id);
+  function toast(t){ const el=$("toast"); el.textContent=t; el.classList.remove("hide"); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.add("hide"),2400); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function tm(ts){ if(!ts) return ""; const d=new Date(ts); return d.toTimeString().slice(0,5); }
+  if (String(CFG.firebase.apiKey).indexOf("PASTE")===0){ $("perr").textContent="config.js 尚未設定 Firebase"; return; }
+  firebase.initializeApp(CFG.firebase);
+  const db=firebase.database(), auth=firebase.auth(), base=db.ref("ev/"+E), TS=firebase.database.ServerValue.TIMESTAMP;
+  $("evid").textContent = "EVENT " + E;
+  let uid=null;
+  auth.signInAnonymously();
+  auth.onAuthStateChanged(async u=>{ if(!u||uid) return; uid=u.uid;
+    try{ const s=await db.ref("admins/"+uid).once("value"); if(s.exists()) start(); }catch(e){}
+  });
+  $("pgo").onclick = async ()=>{
+    const pin=$("pin").value.trim(); $("perr").textContent="";
+    if(pin.length<6) return $("perr").textContent="PIN 至少 6 碼";
+    try{ await db.ref("admins/"+uid).set(pin); return start(); }catch(e){}
+    try{ await db.ref("secret/pin").set(pin); await db.ref("admins/"+uid).set(pin); toast("已設定管理 PIN ✓ 請記好"); return start(); }
+    catch(e){ $("perr").textContent="PIN 錯誤"; }
+  };
+
+  // ---- data ----
+  const D={users:{},cards:{},q:{heart:{},friend:{}},rooms:{},meets:{},redeem:{},reports:{},bans:{},config:{},code:""};
+  const card2uid=()=>{ const m={}; Object.entries(D.cards).forEach(([c,u])=>m[c]=u); return m; };
+  const uid2card=()=>{ const m={}; Object.entries(D.cards).forEach(([c,u])=>m[u]=c); return m; };
+  function start(){
+    $("login").classList.add("hide"); $("app").classList.remove("hide");
+    const on=(p,k,f)=>base.child(p).on("value",s=>{ D[k]=s.val()||{}; f&&f(); render(); },e=>console.error(p,e));
+    on("users","users"); on("cards","cards"); on("rooms","rooms"); on("meets","meets"); on("redeem","redeem"); on("reports","reports"); on("bans","bans");
+    base.child("q/heart").on("value",s=>{D.q.heart=s.val()||{}; render();}); base.child("q/friend").on("value",s=>{D.q.friend=s.val()||{}; render();});
+    base.child("gate/code").on("value",s=>{ D.code=s.val()||""; render(); });
+    base.child("config").on("value",s=>{ D.config=Object.assign({},CFG.defaults,s.val()||{}); fillForm(); render(); });
+    db.ref(".info/connected").on("value",s=>{ $("live").textContent = s.val()?"● LIVE":"○ 離線"; $("live").style.color = s.val()?"var(--acid)":"var(--hot)"; });
+  }
+  document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+    ["t-dash","t-redeem","t-rep","t-set","t-data"].forEach(t=>$(t).classList.toggle("hide",t!==b.dataset.t));
+  });
+
+  function waitCount(q){ const t=Date.now(); return Object.values(q||{}).filter(v=>v&&v.u&&!v.m&&t-(v.ts||0)<90000).length; }
+  function render(){
+    $("st-users").textContent=Object.keys(D.users).length;
+    const wh=waitCount(D.q.heart), wf=waitCount(D.q.friend);
+    $("st-wh").textContent=wh; $("st-wf").textContent=wf; $("st-wait").textContent=wh+wf;
+    const rooms=Object.values(D.rooms).filter(r=>r&&r.meta);
+    $("st-rooms").textContent=rooms.length;
+    $("st-live").textContent=rooms.filter(r=>{ const st=r.state||{}; return !(st[r.meta.a]&&st[r.meta.a].left)&&!(st[r.meta.b]&&st[r.meta.b].left); }).length;
+    $("st-meet").textContent=Object.keys(D.meets).length;
+    $("st-red").textContent=Object.keys(D.redeem).length;
+    $("st-code").textContent=D.code||"（尚未設定！客人無法入場）";
+    $("st-open").textContent=D.config.open===false?"⏸ 配對已暫停":"▶ 配對開放中";
+    renderRedeem(); renderReports();
+  }
+
+  // ---- 兌換 ----
+  function norm(q){ return q.toUpperCase().replace(/\s/g,"").replace(/♠/g,"S").replace(/♥/g,"H").replace(/♦/g,"D").replace(/♣/g,"C").replace(/JOKER/g,"X"); }
+  $("rq").oninput=renderRedeem;
+  function renderRedeem(){
+    const q=norm($("rq").value||"");
+    const redeemedCards={};
+    Object.entries(D.redeem).forEach(([r,v])=>{ const m=D.meets[r]; if(m){ redeemedCards[m.ca]=(redeemedCards[m.ca]||0)+1; redeemedCards[m.cb]=(redeemedCards[m.cb]||0)+1; } });
+    const list=Object.entries(D.meets).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).filter(([r,m])=>!q||m.ca===q||m.cb===q||m.ca.indexOf(q)===0||m.cb.indexOf(q)===0);
+    $("rlist").innerHTML = list.length? list.map(([r,m])=>{
+      const red=D.redeem[r]; const warn=[m.ca,m.cb].filter(c=>!red&&redeemedCards[c]).map(c=>TM.cardLabel(c)+" 今晚已兌換過").join("、");
+      return `<div class="item"><div class="top"><b style="font-size:20px">${esc(TM.cardLabel(m.ca))} × ${esc(TM.cardLabel(m.cb))}</b><span class="tag">${m.mode==="heart"?"💘 心動":"🥳 交友"} · ${tm(m.ts)}</span></div>
+        <div class="sub" style="margin-top:6px">${esc(m.mode==="heart"?D.config.rewardHeart:D.config.rewardFriend)}</div>
+        ${warn?`<div class="warn" style="margin-top:6px">⛔ ${esc(warn)}（一張牌一晚限換一次）</div>`:""}
+        <div class="acts">${red?`<span class="ok">✓ 已兌換 ${tm(red.ts)}・請回收撲克牌</span><button class="sm" data-un="${r}">取消兌換</button>`:(warn?`<span class="warn">不可兌換</span>`:`<button class="sm acid" data-rd="${r}">確認兌換</button>`)}</div></div>`; }).join("")
+      : `<div class="sub" style="margin-top:14px">${q?"找不到這張牌的見面配對（必須雙方都選「想見面」才會出現）":"還沒有見面配對"}</div>`;
+    $("rlist").querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>base.child("redeem/"+b.dataset.rd).set({ts:TS}).then(()=>toast("已兌換 ✓")));
+    $("rlist").querySelectorAll("[data-un]").forEach(b=>b.onclick=()=>base.child("redeem/"+b.dataset.un).remove());
+  }
+
+  // ---- 檢舉／封鎖 ----
+  function who(u){ const c=uid2card()[u]; const n=(D.users[u]||{}).n; return (c?TM.cardLabel(c):"?")+(n?" "+n:""); }
+  function renderReports(){
+    const list=Object.entries(D.reports).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
+    $("repn").textContent=list.length?"("+list.length+")":"";
+    $("replist").innerHTML = list.length? list.map(([id,r])=>`<div class="item"><div class="top"><b class="warn">🚩 ${esc(r.why)}</b><span class="tag">${tm(r.ts)}</span></div>
+      <div style="margin-top:6px">被檢舉：<b>${esc(who(r.who))}</b>${D.bans[r.who]?' <span class="warn">（已封鎖）</span>':""}<br><span class="sub">檢舉人：${esc(who(r.by))}</span></div>
+      <div class="acts"><button class="sm" data-log="${id}">看對話</button>${D.bans[r.who]?`<button class="sm" data-unban="${r.who}">解除封鎖</button>`:`<button class="sm hot" data-ban="${r.who}">封鎖</button>`}<button class="sm" data-del="${id}">已處理，刪除</button></div><div id="log-${id}"></div></div>`).join("")
+      : `<div class="sub">目前沒有檢舉 🙌</div>`;
+    $("replist").querySelectorAll("[data-ban]").forEach(b=>b.onclick=()=>base.child("bans/"+b.dataset.ban).set(true).then(()=>toast("已封鎖")));
+    $("replist").querySelectorAll("[data-unban]").forEach(b=>b.onclick=()=>base.child("bans/"+b.dataset.unban).remove());
+    $("replist").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>base.child("reports/"+b.dataset.del).remove());
+    $("replist").querySelectorAll("[data-log]").forEach(b=>b.onclick=()=>{
+      const r=D.reports[b.dataset.log], room=D.rooms[r.r]||{}, msgs=Object.values(room.msgs||{}).sort((a,b)=>(a.ts||0)-(b.ts||0));
+      $("log-"+b.dataset.log).innerHTML=`<div class="log">${msgs.map(m=>`<div><span class="${m.u===r.who?"warn":"ok"}">${m.u===r.who?"被檢舉":"檢舉人"}</span>：${esc(m.t)}</div>`).join("")||"（沒有訊息）"}</div>`;
+    });
+    const bans=Object.keys(D.bans);
+    $("banlist").innerHTML=bans.length?`<label class="lbl">已封鎖</label>`+bans.map(u=>`<div class="item top"><span>${esc(who(u))}</span><button class="sm" data-unban="${u}">解除</button></div>`).join(""):"";
+    $("banlist").querySelectorAll("[data-unban]").forEach(b=>b.onclick=()=>base.child("bans/"+b.dataset.unban).remove());
+  }
+  $("banbtn").onclick=()=>{ const c=norm($("banq").value||""); const u=card2uid()[c]; if(!u) return toast("找不到這張牌的登記"); base.child("bans/"+u).set(true).then(()=>{ toast("已封鎖 "+TM.cardLabel(c)); $("banq").value=""; }); };
+
+  // ---- 設定 ----
+  let filled=false;
+  function fillForm(){
+    if(filled) return; filled=true;
+    const c=D.config; $("f-open").checked=c.open!==false; $("f-ann").value=c.announce||""; $("f-meet").value=c.meetPoint||"";
+    $("f-rf").value=c.rewardFriend||""; $("f-rh").value=c.rewardHeart||"";
+    $("f-ice").value=(Array.isArray(c.icebreakers)?c.icebreakers:Object.values(c.icebreakers||{})).join("\n");
+    base.child("gate/code").once("value").then(s=>$("f-code").value=s.val()||"");
+  }
+  $("f-save").onclick=async()=>{
+    const code=$("f-code").value.trim(); $("f-err").textContent="";
+    if(!code) return $("f-err").textContent="通關碼不能空白";
+    const ice=$("f-ice").value.split("\n").map(s=>s.trim()).filter(Boolean);
+    try{
+      await base.child("gate/code").set(code);
+      await base.child("config").set({ open:$("f-open").checked, announce:$("f-ann").value.trim(), meetPoint:$("f-meet").value.trim()||"心動舞台",
+        rewardFriend:$("f-rf").value.trim(), rewardHeart:$("f-rh").value.trim(), icebreakers:ice.length?ice:CFG.defaults.icebreakers });
+      toast("已儲存，客人端立即更新 ✓");
+    }catch(e){ $("f-err").textContent="儲存失敗："+e.message; }
+  };
+
+  // ---- 清空 ----
+  $("clrbtn").onclick=async()=>{
+    if($("clr").value.trim()!=="CLEAR") return toast("請輸入 CLEAR");
+    const u={}; ["users","cards","q","rooms","reveal","meets","redeem","reports","bans"].forEach(k=>u[k]=null);
+    try{ await base.update(u); $("clr").value=""; toast("已清空今晚資料"); }catch(e){ toast("失敗："+e.message); }
+  };
+})();
+</script>
+</body>
+</html>
