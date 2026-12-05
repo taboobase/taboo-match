@@ -293,7 +293,7 @@
   }
   function iceList() { const l = R && R.mode === "heart" ? cfg.iceHeart : cfg.iceFriend; return (l && l.length ? l : cfg.icebreakers) || []; }
   function iceCount() { if (!R) return; const n = iceList().length; $("c-icen").textContent = Math.min(R.qn + 1, n) + "/" + n; }
-  function sys(t) { const d = document.createElement("div"); d.className = "m sys"; d.textContent = t; $("c-msgs").appendChild(d); scrollDown(); }
+  function sys(t) { if (R) R.lastU = null; const d = document.createElement("div"); d.className = "m sys"; d.textContent = t; $("c-msgs").appendChild(d); scrollDown(); }
   function scrollDown() { const m = $("c-msgs"); m.scrollTop = m.scrollHeight; }
   function renderMsg(v) {
     if (!v || !v.t) return;
@@ -302,7 +302,16 @@
       R.qn = Math.max(R.qn, (v.i || 0) + 1);
       d.className = "m q"; d.innerHTML = `<small>破冰題 ${(v.i || 0) + 1}</small>${esc(v.t)}`;
       iceCount();
-    } else { d.className = "m " + (v.u === uid ? "me" : "them"); d.textContent = v.t; }
+    } else {
+      const mine = v.u === uid, side = mine ? "mine" : "theirs";
+      if (R.lastU !== v.u) {
+        const l = document.createElement("div"); l.className = "who-l " + side;
+        l.textContent = mine ? TM.suitOf(me.suit).s + " " + me.nick + "（你）" : TM.suitOf(R.psuit).s + " " + R.pnick;
+        $("c-msgs").appendChild(l);
+      }
+      d.className = "m " + side; d.textContent = v.t;
+    }
+    R.lastU = v.k === "q" ? null : v.u;
     $("c-msgs").appendChild(d); scrollDown();
   }
   $("c-form").onsubmit = e => {
