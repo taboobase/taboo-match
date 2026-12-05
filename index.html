@@ -26,7 +26,7 @@
   <div class="sub" id="t-intro"></div>
 
   <label class="lbl">01 · 現場通關碼</label>
-  <input id="g-code" inputmode="text" autocomplete="off" placeholder="">
+  <input id="g-code" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="">
 
   <label class="lbl">02 · 你手上的撲克牌</label>
   <div class="chips" id="g-suits"></div>
@@ -64,7 +64,7 @@
   <div class="card" style="margin-top:18px;font-size:14px;color:var(--mute)">
     ① 系統幫你配一位正在等的人　② 匿名聊天，有破冰題　③ 雙方都想見面，才會出現共同暗號　④ 到 <b id="l-meet" style="color:var(--ink)">心動舞台</b> 用撲克牌相認
   </div>
-  <div class="foot tag">聊不來？隨時結束，找下一位。<br><br>© TABOO BASE</div>
+  <div class="foot tag">聊不來？隨時結束，找下一位。<br><br><button class="tag" id="l-reenter" style="text-decoration:underline">↺ 重新入場（換牌／重新輸入通關碼）</button><br><br>© TABOO BASE</div>
 </section>
 
 <!-- 心動條件 -->
@@ -119,6 +119,7 @@
 
 <!-- 封鎖 / 暫停 -->
 <section id="s-block" class="wrap hide center" style="justify-content:center">
+  <div class="brand" style="justify-content:center;margin-bottom:10px"><span>TABOO BASE</span><i></i><em>MATCH PENDING.</em></div>
   <div class="big-emoji" id="b-emoji">⏸</div>
   <div class="title" style="font-size:34px" id="b-title">暫停中</div>
   <div class="sub" id="b-msg"></div>

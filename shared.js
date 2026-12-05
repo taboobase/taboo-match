@@ -41,19 +41,32 @@
     return okSeek(me.seek, other.self) && okSeek(other.seek, me.self);
   }
   // 從佇列中為 me 找最早在等、條件符合的人（純函式，方便測試）
-  function pickPartner(queue, myUid, me, mode, now, maxAgeMs) {
+  const COOLDOWN = 10 * 60 * 1000;
+  function normCode(str) {
+    return String(str || "").replace(/[\uFF01-\uFF5E]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[\s\u3000]/g, "").toUpperCase();
+  }
+  // allowRecent：等太久時，允許再配到剛聊過的人（避免現場人少時卡住）
+  function pickPartner(queue, myUid, me, mode, now, maxAgeMs, allowRecent) {
+    const strict = pick(queue, myUid, me, mode, now, maxAgeMs, false);
+    return strict || (allowRecent ? pick(queue, myUid, me, mode, now, maxAgeMs, true) : null);
+  }
+  function pick(queue, myUid, me, mode, now, maxAgeMs, ignoreRecent) {
     let best = null;
     for (const k of Object.keys(queue || {})) {
       const v = queue[k];
       if (k === myUid || !v || !v.u || v.m) continue;
       if (now - (v.ts || 0) > maxAgeMs) continue;
-      if ((me.x && me.x[k]) || (v.x && v.x[myUid])) continue;
+      // 剛聊過的人冷卻 COOLDOWN 內不重複配對；檢舉／封鎖過的人永遠不配
+      const recent = (m, id) => !!(m && m[id] && now - m[id] < COOLDOWN);
+      if (!ignoreRecent && (recent(me.x, k) || recent(v.x, myUid))) continue;
+      if ((me.b && me.b[k]) || (v.b && v.b[myUid])) continue;
       if (!compatible(mode, me, v)) continue;
       if (!best || (v.ts || 0) < (best.v.ts || 0)) best = { k, v };
     }
     return best;
   }
 
-  const api = { SUITS, RANKS, SELF, SEEK, PAIRS, suitOf, cardKey, cardLabel, cardParts, nickFor, pairFor, compatible, pickPartner, hash };
+  const api = { COOLDOWN, normCode, SUITS, RANKS, SELF, SEEK, PAIRS, suitOf, cardKey, cardLabel, cardParts, nickFor, pairFor, compatible, pickPartner, hash };
   if (typeof module !== "undefined") module.exports = api; else root.TM = api;
 })(typeof window !== "undefined" ? window : globalThis);

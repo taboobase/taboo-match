@@ -75,8 +75,11 @@
   </section>
 
   <section id="t-set" class="hide">
-    <label class="lbl">現場通關碼</label><input id="f-code">
-    <label class="sw">開放配對<input type="checkbox" id="f-open"></label>
+    <label class="lbl">現場通關碼（不分大小寫）</label><input id="f-code" autocapitalize="characters" autocorrect="off" spellcheck="false">
+    <label class="sw" style="font-weight:400;font-size:14px">換新通關碼時，已入場的人也要重新輸入（聊天中的人會被中斷）<input type="checkbox" id="f-kick" checked></label>
+    <label class="sw">開放配對（關閉＝所有人看到下方 Oops 頁）<input type="checkbox" id="f-open"></label>
+    <label class="lbl">關閉時顯示的標題</label><input id="f-ct">
+    <label class="lbl">關閉時顯示的內容</label><textarea id="f-cm"></textarea>
     <label class="lbl">全場公告（留空＝不顯示）</label><textarea id="f-ann" placeholder="例如：23:30 心動舞台有驚喜 👀"></textarea>
     <label class="lbl">會合地點</label><input id="f-meet">
     <label class="lbl">交友配對獎勵</label><textarea id="f-rf"></textarea>
@@ -89,8 +92,9 @@
     <label class="lbl">大廳標題（可換行）</label><textarea id="f-lobby"></textarea>
     <label class="lbl">「開放心動」說明</label><input id="f-hd">
     <label class="lbl">「聊聊交友」說明</label><input id="f-fd">
-    <div class="item" style="margin-top:22px"><b>🎲 聊天室</b></div>
-    <label class="lbl">破冰題（一行一題）</label><textarea id="f-ice" style="min-height:130px"></textarea>
+    <div class="item" style="margin-top:22px"><b>🎲 聊天室破冰題</b><div class="sub">一行一題，題數不限。</div></div>
+    <label class="lbl">💘 開放心動的破冰題</label><textarea id="f-ih" style="min-height:130px"></textarea>
+    <label class="lbl">🥳 聊聊交友的破冰題</label><textarea id="f-if" style="min-height:130px"></textarea>
     <div class="err" id="f-err"></div>
     <button class="btn acid" id="f-save">儲存，立即生效</button>
   </section>
@@ -213,21 +217,28 @@
     $("f-tagline").value=c.tagline||""; $("f-intro").value=c.intro||""; $("f-hint").value=c.codeHint||"";
     $("f-rules").value=(Array.isArray(c.rules)?c.rules:Object.values(c.rules||{})).join("\n");
     $("f-lobby").value=c.lobbyTitle||""; $("f-hd").value=c.heartDesc||""; $("f-fd").value=c.friendDesc||"";
-    $("f-ice").value=(Array.isArray(c.icebreakers)?c.icebreakers:Object.values(c.icebreakers||{})).join("\n");
+    const arr=v=>Array.isArray(v)?v:Object.values(v||{});
+    $("f-ih").value=arr(c.iceHeart&&arr(c.iceHeart).length?c.iceHeart:c.icebreakers).join("\n");
+    $("f-if").value=arr(c.iceFriend&&arr(c.iceFriend).length?c.iceFriend:c.icebreakers).join("\n");
+    $("f-ct").value=c.closedTitle||""; $("f-cm").value=c.closedMsg||"";
     base.child("gate/code").once("value").then(s=>$("f-code").value=s.val()||"");
   }
   $("f-save").onclick=async()=>{
-    const code=$("f-code").value.trim(); $("f-err").textContent="";
+    const code=TM.normCode($("f-code").value); $("f-code").value=code; $("f-err").textContent="";
     if(!code) return $("f-err").textContent="通關碼不能空白";
-    const ice=$("f-ice").value.split("\n").map(s=>s.trim()).filter(Boolean);
+    const lines=id=>$(id).value.split("\n").map(s=>s.trim()).filter(Boolean);
+    const ih=lines("f-ih"), iff=lines("f-if");
+    const codeChanged = code !== (D.code||""); let gen = D.config.gen||0;
+    if(codeChanged && $("f-kick").checked) gen++;
     try{
       await base.child("gate/code").set(code);
       await base.child("config").set({ open:$("f-open").checked, announce:$("f-ann").value.trim(), meetPoint:$("f-meet").value.trim()||"心動舞台",
-        rewardFriend:$("f-rf").value.trim(), rewardHeart:$("f-rh").value.trim(), icebreakers:ice.length?ice:CFG.defaults.icebreakers,
+        rewardFriend:$("f-rf").value.trim(), rewardHeart:$("f-rh").value.trim(), icebreakers:CFG.defaults.icebreakers, iceHeart:ih.length?ih:CFG.defaults.iceHeart, iceFriend:iff.length?iff:CFG.defaults.iceFriend,
+        closedTitle:$("f-ct").value.trim(), closedMsg:$("f-cm").value.trim(), gen,
         tagline:$("f-tagline").value.trim(), intro:$("f-intro").value.trim(), codeHint:$("f-hint").value.trim(),
         rules:(r=>r.length?r:CFG.defaults.rules)($("f-rules").value.split("\n").map(x=>x.trim()).filter(Boolean)),
         lobbyTitle:$("f-lobby").value.trim(), heartDesc:$("f-hd").value.trim(), friendDesc:$("f-fd").value.trim() });
-      toast("已儲存，客人端立即更新 ✓");
+      toast(codeChanged && $("f-kick").checked ? "已儲存 ✓ 所有人需重新輸入新通關碼" : "已儲存，客人端立即更新 ✓");
     }catch(e){ $("f-err").textContent="儲存失敗："+e.message; }
   };
 

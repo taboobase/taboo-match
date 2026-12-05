@@ -105,3 +105,4 @@ label.lbl{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.1
 .brand.sm{font-size:13px;gap:8px}
 .brand.sm i{width:7px;height:7px}
 .me{white-space:nowrap}
+#b-msg{white-space:pre-line;font-size:16px;margin-top:8px}

@@ -28,7 +28,7 @@
   // ---------- 設定（後台即時更新） ----------
   base.child("config").on("value", s => {
     cfg = Object.assign({}, CFG.defaults, s.val() || {});
-    if (!Array.isArray(cfg.icebreakers)) cfg.icebreakers = Object.values(cfg.icebreakers || {});
+    ["icebreakers", "iceHeart", "iceFriend"].forEach(k => { if (cfg[k] && !Array.isArray(cfg[k])) cfg[k] = Object.values(cfg[k]); });
     const a = (cfg.announce || "").trim();
     ["l-banner", "c-banner"].forEach(id => { $(id).textContent = "📣 " + a; $(id).classList.toggle("hide", !a); });
     $("l-meet").textContent = cfg.meetPoint;
@@ -41,7 +41,8 @@
     const rl = Array.isArray(cfg.rules) ? cfg.rules : Object.values(cfg.rules || {});
     $("t-rules").innerHTML = ""; rl.forEach(t => { const li = document.createElement("li"); li.textContent = t; $("t-rules").appendChild(li); });
     document.querySelectorAll(".mode").forEach(b => b.style.opacity = cfg.open === false ? .4 : 1);
-    if (R) $("c-icen").textContent = Math.min(R.qn + 1, cfg.icebreakers.length) + "/" + cfg.icebreakers.length;
+    if (R) iceCount();
+    gateCheck();
   });
 
   // ---------- 登入 ----------
@@ -57,12 +58,31 @@
     boot();
   });
 
+  // 關閉中 → 全員顯示 Oops 頁；換碼（gen 改變）→ 回到輸入通關碼
+  let closedShown = false, myGen = null, booted = false;
+  function gateCheck() {
+    if (!uid || banned) return;
+    if (cfg.open === false) {
+      if (!closedShown) { closedShown = true; stopQueue(true); closeSheet(); }
+      $("b-emoji").textContent = "🥹"; $("b-title").textContent = cfg.closedTitle || "Oops!"; $("b-msg").textContent = cfg.closedMsg || "";
+      show("s-block"); return;
+    }
+    if (closedShown) { closedShown = false; boot(); return; }
+    if (booted && myGen !== null && (cfg.gen || 0) !== myGen) { reEnter("通關碼已更新 🔑 請輸入新的通關碼"); }
+  }
+  function reEnter(msg) {
+    stopQueue(true); if (R) leaveRoom(false, null, true); closeSheet();
+    myGen = null; buildGate(); show("s-gate"); $("g-err").textContent = msg || "";
+  }
   async function boot() {
     if (banned) return;
+    booted = true;
+    if (cfg.open === false) return gateCheck();
     const card = LS.get("card");
     let reg = null;
     try { reg = (await base.child("users/" + uid).once("value")).val(); } catch (e) { }
-    if (reg && card) {
+    if (reg && card && (reg.g || 0) === (cfg.gen || 0)) {
+      myGen = reg.g || 0;
       me = { card, nick: reg.n, suit: reg.s };
       renderMe();
       const room = LS.get("room");
@@ -70,6 +90,7 @@
       return goLobby();
     }
     buildGate(); show("s-gate");
+    if (reg && card) $("g-err").textContent = "通關碼已更新 🔑 請輸入新的通關碼";
   }
 
   // ---------- 入場 ----------
@@ -86,7 +107,7 @@
     $("g-ranks").querySelectorAll("button").forEach(b => b.onclick = () => { gRank = b.dataset.r; $("g-ranks").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
   }
   $("g-go").onclick = async () => {
-    const code = $("g-code").value.trim(), err = $("g-err");
+    const code = TM.normCode($("g-code").value), err = $("g-err");
     err.textContent = "";
     if (!code) return err.textContent = "先輸入現場通關碼 🔑";
     if (!gSuit || !gRank) return err.textContent = "選一下你手上的撲克牌 🃏";
@@ -95,7 +116,7 @@
     const key = TM.cardKey(gSuit, gRank), nick = TM.nickFor(uid);
     $("g-go").disabled = true;
     try {
-      await base.child("users/" + uid).set({ code, n: nick, s: gSuit, ts: TS });
+      await base.child("users/" + uid).set({ code, n: nick, s: gSuit, g: cfg.gen || 0, ts: TS });
     } catch (e) { $("g-go").disabled = false; return err.textContent = "通關碼不對喔 🙈 再確認一次"; }
     try {
       const old = LS.get("card");
@@ -105,6 +126,7 @@
     } catch (e) { $("g-go").disabled = false; return err.textContent = "登記失敗，請再試一次"; }
     $("g-go").disabled = false;
     LS.set("card", key);
+    myGen = cfg.gen || 0;
     me = { card: key, nick, suit: gSuit };
     renderMe(); goLobby();
   };
@@ -136,6 +158,7 @@
     $("h-seek").querySelectorAll("button").forEach(b => b.onclick = () => { hSeek = b.dataset.k; $("h-seek").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
   }
   $("h-back").onclick = goLobby;
+  $("l-reenter").onclick = () => reEnter("");
   $("h-go").onclick = () => {
     if (!hSelf || !hSeek) return $("h-err").textContent = "兩題都選一下 💘";
     $("h-err").textContent = "";
@@ -144,8 +167,9 @@
   };
 
   // ---------- 配對佇列 ----------
-  function getX() { return LS.get("x", {}); }
-  function addX(p) { if (!p) return; const x = getX(); x[p] = 1; LS.set("x", x); }
+  function getX() { const x = LS.get("x", {}), t = Date.now(), o = {}; Object.keys(x).forEach(k => { if (t - x[k] < TM.COOLDOWN) o[k] = x[k]; }); return o; }
+  function addX(p) { if (!p) return; const x = getX(); x[p] = now(); LS.set("x", x); }
+  function addBlock(p) { if (!p) return; const b = LS.get("blk", {}); b[p] = 1; LS.set("blk", b); }
 
   function startQueue(mode, prefs) {
     stopQueue(true);
@@ -157,11 +181,11 @@
     Q.entry.on("value", s => { const v = s.val(); if (Q && Q.active && v && v.m) gotMatched(v.m); });
     Q.hb = setInterval(() => {
       if (!Q || !Q.active) return;
-      Q.entry.transaction(v => (v && !v.m) ? Object.assign(v, { ts: now() }) : undefined).catch(() => { });
+      enqueue(); // 定期重新掃描等待名單＋更新在線時間
       const sec = (Date.now() - Q.t0) / 1000;
       if (Q.mode === "heart" && Q.prefs.seek !== "A" && sec > 40) $("w-relax").classList.remove("hide");
       if (sec > 60) $("w-msg").textContent = "人有點少，再等一下下… 也可以先去吧台點杯酒 🍸";
-    }, 15000);
+    }, 10000);
     enqueue();
   }
   db.ref(".info/connected").on("value", s => { if (s.val() && Q && Q.active && !Q.busy) enqueue(); });
@@ -172,17 +196,18 @@
     const mode = Q.mode, qref = base.child("q/" + mode);
     const entry = { u: uid, ts: now(), n: me.nick, s: me.suit };
     const x = getX(); if (Object.keys(x).length) entry.x = x;
+    const blk = LS.get("blk", {}); if (Object.keys(blk).length) entry.b = blk;
     if (mode === "heart") { entry.self = Q.prefs.self; entry.seek = Q.prefs.seek; }
     let out = null;
     try {
       const res = await qref.transaction(q => {
         q = q || {};
         const mine = q[uid];
-        if (mine && mine.m) { out = { joined: mine.m }; return; }
-        const best = TM.pickPartner(q, uid, entry, mode, now(), 90000);
+        if (mine && mine.m && now() - (mine.mts || 0) < 60000) { out = { joined: mine.m }; return; }
+        const best = TM.pickPartner(q, uid, entry, mode, now(), 90000, Date.now() - Q.t0 > 20000);
         if (best) {
           const room = base.child("rooms").push().key;
-          q[best.k] = Object.assign({}, best.v, { m: room, by: uid });
+          q[best.k] = Object.assign({}, best.v, { m: room, by: uid, mts: now() });
           delete q[uid];
           out = { room, partner: best.k };
         } else { entry.ts = now(); q[uid] = entry; out = { waiting: true }; }
@@ -246,13 +271,15 @@
     $("c-msgs").innerHTML = "";
     $("c-dec").textContent = "💌 要見面嗎？";
     sys("已連線 ✨ 你們都是匿名的，放輕鬆聊");
-    $("c-icen").textContent = "1/" + cfg.icebreakers.length;
+    iceCount();
     show("s-chat");
     const myRoom = R;
     rref.child("msgs").limitToLast(300).on("child_added", s => { if (R === myRoom) renderMsg(s.val()); });
     rref.child("state/" + uid).on("value", s => { if (R !== myRoom) return; R.my = s.val() || {}; if (R.my.left) { cleanupRoom(); goLobby(); return; } evaluate(); });
     rref.child("state/" + partner).on("value", s => { if (R !== myRoom) return; R.their = s.val() || {}; evaluate(); });
   }
+  function iceList() { const l = R && R.mode === "heart" ? cfg.iceHeart : cfg.iceFriend; return (l && l.length ? l : cfg.icebreakers) || []; }
+  function iceCount() { if (!R) return; const n = iceList().length; $("c-icen").textContent = Math.min(R.qn + 1, n) + "/" + n; }
   function sys(t) { const d = document.createElement("div"); d.className = "m sys"; d.textContent = t; $("c-msgs").appendChild(d); scrollDown(); }
   function scrollDown() { const m = $("c-msgs"); m.scrollTop = m.scrollHeight; }
   function renderMsg(v) {
@@ -261,7 +288,7 @@
     if (v.k === "q") {
       R.qn = Math.max(R.qn, (v.i || 0) + 1);
       d.className = "m q"; d.innerHTML = `<small>破冰題 ${(v.i || 0) + 1}</small>${esc(v.t)}`;
-      $("c-icen").textContent = Math.min(R.qn + 1, cfg.icebreakers.length) + "/" + cfg.icebreakers.length;
+      iceCount();
     } else { d.className = "m " + (v.u === uid ? "me" : "them"); d.textContent = v.t; }
     $("c-msgs").appendChild(d); scrollDown();
   }
@@ -273,8 +300,8 @@
   };
   $("c-ice").onclick = () => {
     if (!R) return;
-    const list = cfg.icebreakers || [];
-    if (R.qn >= list.length) return toast("四題都用完啦，接下來靠你了 😏");
+    const list = iceList();
+    if (R.qn >= list.length) return toast("破冰題都用完啦，接下來靠你了 😏");
     R.rref.child("msgs").push({ u: uid, t: list[R.qn], k: "q", i: R.qn, ts: TS });
   };
 
@@ -406,6 +433,7 @@
     $("rp-no").onclick = closeSheet;
     document.querySelectorAll(".choice").forEach(b => b.onclick = async () => {
       const r = R; if (!r) return closeSheet();
+      addBlock(r.partner);
       try { await base.child("reports").push({ r: r.room, by: uid, who: r.partner, why: b.dataset.r, ts: TS }); } catch (e) { }
       closeSheet(); leaveRoom(false, "已檢舉並結束對話，工作人員會處理 🙏");
     });
