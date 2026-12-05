@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>後台 ｜ MATCH PENDING.</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261205c">
 <style>
   .tabs{display:flex;gap:6px;overflow-x:auto;margin:14px 0;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
   .tabs button{flex:none;padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);font-weight:800;font-size:14px}
@@ -36,7 +36,7 @@
   <div class="sub">MATCH PENDING. 管理介面。第一次輸入的 PIN 會自動成為管理 PIN（至少 6 碼，英文大小寫有分）。</div>
   <label class="lbl">管理 PIN</label>
   <input id="pin" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
-  <div class="err" id="perr"></div>
+  <div class="err" id="perr"></div><div class="tag" style="margin-bottom:10px">版本 20261205c</div>
   <button class="btn hot" id="pgo">登入</button>
 </div>
 
@@ -109,8 +109,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js" charset="utf-8"></script>
-<script src="shared.js" charset="utf-8"></script>
+<script src="config.js?v=20261205c" charset="utf-8"></script>
+<script src="shared.js?v=20261205c" charset="utf-8"></script>
 <script>
 (function(){
   const CFG = window.TABOO_CONFIG, E = CFG.eventId, $ = id => document.getElementById(id);
