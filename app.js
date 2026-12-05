@@ -8,7 +8,16 @@
     del(k) { try { localStorage.removeItem("tm_" + E + "_" + k); } catch (e) { } }
   };
   const SCREENS = ["s-load", "s-gate", "s-lobby", "s-heart", "s-wait", "s-chat", "s-block"];
-  function show(id) { SCREENS.forEach(s => $(s).classList.toggle("hide", s !== id)); window.scrollTo(0, 0); }
+  // 關閉中：不管程式想切到哪個畫面，一律只顯示 Oops 頁（封鎖頁除外）
+  let cfgLoaded = false, cfgRef = null;
+  function show(id) {
+    const c = cfgRef;
+    if (cfgLoaded && c && c.open === false && id !== "s-block" && id !== "s-load") {
+      id = "s-block";
+      $("b-emoji").textContent = "🥹"; $("b-title").textContent = c.closedTitle || "Oops!"; $("b-msg").textContent = c.closedMsg || "";
+    }
+    SCREENS.forEach(s => $(s).classList.toggle("hide", s !== id)); window.scrollTo(0, 0);
+  }
   function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.remove("hide"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add("hide"), ms || 2600); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function openSheet(html, full) { $("ov-body").innerHTML = html; $("ov").classList.toggle("full", !!full); $("ov").classList.remove("hide"); }
@@ -26,8 +35,10 @@
   let Q = null, R = null;
 
   // ---------- 設定（後台即時更新） ----------
+  let cfgReadyResolve; const cfgReady = new Promise(r => cfgReadyResolve = r);
   base.child("config").on("value", s => {
     cfg = Object.assign({}, CFG.defaults, s.val() || {});
+    cfgRef = cfg; cfgLoaded = true; cfgReadyResolve();
     ["icebreakers", "iceHeart", "iceFriend"].forEach(k => { if (cfg[k] && !Array.isArray(cfg[k])) cfg[k] = Object.values(cfg[k]); });
     const a = (cfg.announce || "").trim();
     ["l-banner", "c-banner"].forEach(id => { $(id).textContent = "📣 " + a; $(id).classList.toggle("hide", !a); });
@@ -76,6 +87,7 @@
   }
   async function boot() {
     if (banned) return;
+    await cfgReady;
     booted = true;
     if (cfg.open === false) return gateCheck();
     const card = LS.get("card");
