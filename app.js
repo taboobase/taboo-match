@@ -8,13 +8,14 @@
     del(k) { try { localStorage.removeItem("tm_" + E + "_" + k); } catch (e) { } }
   };
   const SCREENS = ["s-load", "s-gate", "s-lobby", "s-heart", "s-wait", "s-chat", "s-block"];
+  function setBlockTitle(t) { const el = $("b-title"); el.textContent = t; const longest = Math.max(...String(t).split("\n").map(x => x.length)); el.classList.toggle("long", longest > 9); }
   // 關閉中：不管程式想切到哪個畫面，一律只顯示 Oops 頁（封鎖頁除外）
   let cfgLoaded = false, cfgRef = null;
   function show(id) {
     const c = cfgRef;
     if (cfgLoaded && c && c.open === false && id !== "s-block" && id !== "s-load") {
       id = "s-block";
-      $("b-emoji").textContent = "🥹"; $("b-title").textContent = c.closedTitle || "Oops!"; $("b-msg").textContent = c.closedMsg || "";
+      $("b-emoji").textContent = "🥹"; setBlockTitle(c.closedTitle || "Oops!"); $("b-msg").textContent = c.closedMsg || "";
     }
     SCREENS.forEach(s => $(s).classList.toggle("hide", s !== id)); window.scrollTo(0, 0);
   }
@@ -75,7 +76,7 @@
     if (!uid || banned) return;
     if (cfg.open === false) {
       if (!closedShown) { closedShown = true; stopQueue(true); closeSheet(); }
-      $("b-emoji").textContent = "🥹"; $("b-title").textContent = cfg.closedTitle || "Oops!"; $("b-msg").textContent = cfg.closedMsg || "";
+      $("b-emoji").textContent = "🥹"; setBlockTitle(cfg.closedTitle || "Oops!"); $("b-msg").textContent = cfg.closedMsg || "";
       show("s-block"); return;
     }
     if (closedShown) { closedShown = false; boot(); return; }
